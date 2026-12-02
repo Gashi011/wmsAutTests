@@ -453,37 +453,64 @@ class ArticleDocumentCleanup:
 
         delete_action.click()
 
-        confirm_delete = document_page.get_by_role(
-            "button",
-            name="Obriši",
-            exact=True,
-        ).last
+        confirmation_dialog = (
+            document_page.get_by_test_id("iui-dialog")
+            .filter(has_text="Potvrdite brisanje")
+            .first
+        )
+        expect(confirmation_dialog).to_be_visible(timeout=10000)
 
+        confirm_delete = confirmation_dialog.get_by_role(
+            "button", name="Obriši", exact=True
+        )
         expect(confirm_delete).to_be_visible(timeout=10000)
-
         confirm_delete.click()
 
-        document_page.wait_for_timeout(1000)
+        # Dijalog za potvrdu može ostati otvoren dok backend briše dokument.
+        # Čekamo da potvrda nestane ili da se pojavi stvarna poruka o grešci,
+        # i da nijedan loader više ne blokira stranicu.
+        try:
+            document_page.wait_for_function(
+                """() => {
+                    const visible = el => el.getClientRects().length > 0 &&
+                        getComputedStyle(el).visibility !== 'hidden';
+                    const loaders = [...document.querySelectorAll('[data-testid="iui-loader"]')];
+                    if (loaders.some(visible)) return false;
+                    const dialogs = [...document.querySelectorAll('[data-testid="iui-dialog"]')]
+                        .filter(visible);
+                    const pending = dialogs.some(el =>
+                        el.innerText.includes('Potvrdite brisanje'));
+                    const error = dialogs.some(el =>
+                        el.innerText.includes('Došlo je do greške'));
+                    return !pending || error;
+                }""",
+                timeout=30000,
+            )
+        except Exception as exc:
+            # Ne zatvaramo dijalog niti računamo dokument kao obrisan
+            # ako ishod zahteva nije poznat.
+            print(f"\nBrisanje nije potvrđeno za {document_number}: {exc}")
+            return False
 
-        # Ako posle pokušaja brisanja ostane
-        # popup, brisanje nije uspelo.
+        if document_page.is_closed():
+            # Zatvaranje taba samo po sebi nije potvrda brisanja.
+            return False
+
         dialog = self._get_visible_dialog(document_page)
 
         if dialog is not None:
-            try:
-                dialog_text = dialog.inner_text().strip()
-            except Exception:
-                dialog_text = ""
-
+            # Ako su prikazana dva dijaloga, čitamo stvarnu grešku.
+            error_dialog = document_page.locator(
+                "[data-testid='iui-dialog']:visible"
+            ).filter(has_text="Došlo je do greške")
+            if error_dialog.count() > 0:
+                dialog = error_dialog.last
             print(
-                f"\nNIJE moguće trenutno " f"obrisati dokument: " f"{document_number}"
+                f"\nNIJE moguće potvrditi brisanje: {document_number}"
+                f"\nPoruka: {dialog.inner_text().strip()}"
             )
-
-            if dialog_text:
-                print(f"Poruka: {dialog_text}")
-
-            self._close_dialog(document_page)
-
+            # Popup se zatvara u finally bloku pozivaoca; ne klikćemo Zatvori
+            # dok postoji mogućnost da je zahtev još u obradi.
             return False
 
         print(f"\nDokument obrisan: " f"{document_number}")
