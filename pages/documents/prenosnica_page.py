@@ -96,7 +96,18 @@ class PrenosnicaPage:
         target_warehouse: str,
         employee_name: str,
         note: str = "AUT Prenosnica",
+        source_type: str = "Magacin",
+        target_type: str = "Magacin",
     ):
+        allowed_types = {
+            "Magacin",
+            "Mesto troška",
+            "Nosilac troškova",
+        }
+
+        assert source_type in allowed_types
+        assert target_type in allowed_types
+
         self.open()
 
         # =================================================
@@ -124,17 +135,17 @@ class PrenosnicaPage:
         print("\nForma Prenosnice otvorena.")
 
         # =================================================
-        # IZVORNI TIP NOSIOCA = MAGACIN
+        # IZVORNI TIP NOSIOCA
         # =================================================
 
         self._select_active_dropdown(
             index=0,
-            option_text="Magacin",
+            option_text=source_type,
             exact=True,
         )
 
         # =================================================
-        # IZVORNI MAGACIN
+        # IZVORNI NOSILAC ZALIHA
         # =================================================
 
         self._select_active_dropdown(
@@ -143,17 +154,17 @@ class PrenosnicaPage:
         )
 
         # =================================================
-        # CILJNI TIP NOSIOCA = MAGACIN
+        # CILJNI TIP NOSIOCA
         # =================================================
 
         self._select_active_dropdown(
             index=2,
-            option_text="Magacin",
+            option_text=target_type,
             exact=True,
         )
 
         # =================================================
-        # CILJNI MAGACIN
+        # CILJNI NOSILAC ZALIHA
         # =================================================
 
         self._select_active_dropdown(
@@ -162,23 +173,46 @@ class PrenosnicaPage:
         )
 
         # =================================================
-        # MAGACIONER
+        # MAGACIONER - USLOVNO POLJE
         # =================================================
 
-        self._select_active_dropdown(
-            index=4,
-            option_text=employee_name,
+        magacioner_label = self.page.get_by_text(
+            re.compile(r"^Magacioner\s*\*?$", re.IGNORECASE)
         )
+
+        has_magacioner = any(
+            magacioner_label.nth(i).is_visible()
+            for i in range(magacioner_label.count())
+        )
+
+        if has_magacioner:
+            self._select_active_dropdown(
+                index=4,
+                option_text=employee_name,
+            )
+
+            print(f"\nIzabran magacioner: {employee_name}")
+
+        else:
+            print("\nINFO - Polje Magacioner nije prisutno.")
 
         # =================================================
         # NAPOMENA
         # =================================================
 
-        note_input = self.page.get_by_test_id("iui-text-input").nth(2)
+        note_input = self.page.locator(
+            '[data-testid="iui-text-input"]:not([disabled]):visible'
+        ).last
 
         expect(note_input).to_be_visible(timeout=10000)
 
+        expect(note_input).to_be_editable(timeout=10000)
+
         note_input.fill(note)
+
+        expect(note_input).to_have_value(note)
+
+        print(f"\nUneta napomena: {note}")
 
         # =================================================
         # SAČUVAJ ZAGLAVLJE
@@ -194,11 +228,16 @@ class PrenosnicaPage:
 
         save_button.click()
 
-        self.page.wait_for_timeout(700)
+        expect(self.page.get_by_test_id("iui-tab-items")).to_be_visible(timeout=10000)
 
-        print("\nDraft Prenosnica kreirana.")
-
-        print(f"URL: {self.page.url}")
+        print(
+            f"\nDraft Prenosnica kreirana:"
+            f"\nIzvorni tip: {source_type}"
+            f"\nIzvorni nosilac: {source_warehouse}"
+            f"\nCiljni tip: {target_type}"
+            f"\nCiljni nosilac: {target_warehouse}"
+            f"\nURL: {self.page.url}"
+        )
 
     # =====================================================
     # POKUŠAJ POTVRDE BEZ STAVKI

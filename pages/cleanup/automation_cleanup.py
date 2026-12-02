@@ -9,10 +9,16 @@ from pages.cleanup.article_document_cleanup import ArticleDocumentCleanup
 # CLEANUP IZUZECI
 # =====================================================
 
-WAREHOUSE_CLEANUP_EXCEPTIONS = set()
+WAREHOUSE_CLEANUP_EXCEPTIONS = {
+    "AUT-MAG-1796048147",
+    "AUT-MAG-1796134410",
+    "AUT-MAG-1796135362",
+}
 
 ARTICLE_CLEANUP_EXCEPTIONS = {
+    "AUT-ART-1796048147",
     "AUT-ART-1795680780",
+    "AUT-ART-1796134410",
 }
 
 

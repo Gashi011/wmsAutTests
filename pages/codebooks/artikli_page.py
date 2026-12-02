@@ -10,22 +10,12 @@ class ArtikliPage:
         self.page = page
         self.navigation = Navigation(page)
 
-    # =====================================================
-    # OTVARANJE ARTIKALA
-    # =====================================================
-
     def open(self):
         self.navigation.open_codebook("Artikli")
 
-        heading = self.page.get_by_role(
-            "heading",
-            name="Artikli",
-            exact=True
-        )
+        heading = self.page.get_by_role("heading", name="Artikli", exact=True)
 
-        expect(
-            heading
-        ).to_be_visible(timeout=10000)
+        expect(heading).to_be_visible(timeout=10000)
 
         self.page.wait_for_timeout(300)
 
@@ -38,17 +28,13 @@ class ArtikliPage:
         index: int,
         option_name: str,
         search_text: str = None,
-        exact: bool = False
+        exact: bool = False,
     ):
-        dropdowns = self.page.locator(
-            "input[id^='react-select-'][id$='-input']"
-        )
+        dropdowns = self.page.locator("input[id^='react-select-'][id$='-input']")
 
         dropdown = dropdowns.nth(index)
 
-        expect(
-            dropdown
-        ).to_be_visible(timeout=10000)
+        expect(dropdown).to_be_visible(timeout=10000)
 
         self.page.keyboard.press("Escape")
 
@@ -57,47 +43,36 @@ class ArtikliPage:
         if search_text:
             dropdown.fill(search_text)
 
-        listbox = self.page.get_by_role(
-            "listbox"
-        )
+        listbox = self.page.get_by_role("listbox")
 
-        expect(
-            listbox
-        ).to_be_visible(timeout=10000)
+        expect(listbox).to_be_visible(timeout=10000)
 
         if exact:
             option = self.page.get_by_role(
                 "option",
                 name=option_name,
-                exact=True
+                exact=True,
             )
-
         else:
             option = self.page.get_by_role(
                 "option",
                 name=re.compile(
                     re.escape(option_name),
-                    re.IGNORECASE
-                )
+                    re.IGNORECASE,
+                ),
             )
 
-        expect(
-            option
-        ).to_be_visible(timeout=10000)
+        expect(option).to_be_visible(timeout=10000)
 
         option.click()
 
         try:
-            expect(
-                listbox
-            ).to_be_hidden(timeout=3000)
+            expect(listbox).to_be_hidden(timeout=3000)
 
         except AssertionError:
             self.page.keyboard.press("Escape")
 
-        expect(
-            listbox
-        ).to_be_hidden(timeout=5000)
+        expect(listbox).to_be_hidden(timeout=5000)
 
         self.page.wait_for_timeout(300)
 
@@ -107,11 +82,11 @@ class ArtikliPage:
 
     def _has_konto_field(self):
         konto_label = self.page.get_by_text(
-            re.compile(r"^Konto\s*\*?$")
+            re.compile(
+                r"^Konto\s*\*?$",
+                re.IGNORECASE,
+            )
         )
-
-        if konto_label.count() == 0:
-            return False
 
         for index in range(konto_label.count()):
             if konto_label.nth(index).is_visible():
@@ -127,38 +102,28 @@ class ArtikliPage:
         self,
         sifra: str,
         naziv: str,
-        magacin: str
+        magacin: str,
     ):
         self.open()
-
-        # =================================================
-        # KREIRAJ
-        # =================================================
 
         create_button = self.page.get_by_role(
             "button",
             name="Kreiraj",
-            exact=True
+            exact=True,
         )
 
-        expect(
-            create_button
-        ).to_be_visible(timeout=10000)
+        expect(create_button).to_be_visible(timeout=10000)
 
         create_button.click()
 
         heading = self.page.get_by_role(
             "heading",
-            name="Artikal / Dodaj artikal"
+            name="Artikal / Dodaj artikal",
         )
 
-        expect(
-            heading
-        ).to_be_visible(timeout=10000)
+        expect(heading).to_be_visible(timeout=10000)
 
-        inputs = self.page.get_by_test_id(
-            "iui-text-input"
-        )
+        inputs = self.page.get_by_test_id("iui-text-input")
 
         # =================================================
         # ŠIFRA
@@ -169,9 +134,7 @@ class ArtikliPage:
         sifra_input.click()
         sifra_input.fill(sifra)
 
-        expect(
-            sifra_input
-        ).to_have_value(sifra)
+        expect(sifra_input).to_have_value(sifra)
 
         # =================================================
         # NAZIV
@@ -182,9 +145,7 @@ class ArtikliPage:
         naziv_input.click()
         naziv_input.fill(naziv)
 
-        expect(
-            naziv_input
-        ).to_have_value(naziv)
+        expect(naziv_input).to_have_value(naziv)
 
         # =================================================
         # PDV
@@ -193,7 +154,7 @@ class ArtikliPage:
         self._select_dropdown(
             index=0,
             option_name="20%",
-            exact=True
+            exact=True,
         )
 
         # =================================================
@@ -201,11 +162,7 @@ class ArtikliPage:
         # =================================================
 
         if " - " in magacin:
-            warehouse_name = magacin.split(
-                " - ",
-                1
-            )[1]
-
+            warehouse_name = magacin.split(" - ", 1)[1]
         else:
             warehouse_name = magacin
 
@@ -215,7 +172,7 @@ class ArtikliPage:
 
         self._select_dropdown(
             index=1,
-            option_name=warehouse_name
+            option_name=warehouse_name,
         )
 
         # =================================================
@@ -224,7 +181,7 @@ class ArtikliPage:
 
         self._select_dropdown(
             index=2,
-            option_name=warehouse_name
+            option_name=warehouse_name,
         )
 
         # =================================================
@@ -236,21 +193,21 @@ class ArtikliPage:
         has_konto = self._has_konto_field()
 
         if has_konto:
-            print(
-                "\nINFO - Polje Konto je prisutno na formi artikla."
-            )
+            print("\nINFO - Polje Konto je prisutno " "na formi artikla.")
 
             self._select_dropdown(
                 index=3,
-                option_name="UPISANE A NEUPLAĆENE AKCIJE"
+                option_name=("0000 - Upisane a neuplaćene obične akcije"),
+                search_text="0000",
+                exact=True,
             )
 
             unit_dropdown_index = 4
 
+            print("\nINFO - Konto uspešno odabran.")
+
         else:
-            print(
-                "\nINFO - Polje Konto nije prisutno na formi artikla."
-            )
+            print("\nINFO - Polje Konto nije prisutno " "na formi artikla.")
 
             unit_dropdown_index = 3
 
@@ -258,38 +215,28 @@ class ArtikliPage:
         # JEDINICA MERE
         # =================================================
 
-        self.page.wait_for_timeout(300)
+        self.page.wait_for_timeout(700)
 
         self._select_dropdown(
             index=unit_dropdown_index,
             option_name="Kom",
             search_text="kom",
-            exact=True
+            exact=True,
         )
 
         # =================================================
         # FINALNE PROVERE
         # =================================================
 
-        expect(
-            sifra_input
-        ).to_have_value(sifra)
+        expect(sifra_input).to_have_value(sifra)
 
-        expect(
-            naziv_input
-        ).to_have_value(naziv)
+        expect(naziv_input).to_have_value(naziv)
 
-        print(
-            f"\nŠifra artikla: {sifra}"
-        )
+        print(f"\nŠifra artikla: {sifra}")
 
-        print(
-            f"Naziv artikla: {naziv}"
-        )
+        print(f"Naziv artikla: {naziv}")
 
-        print(
-            f"Magacin artikla: {warehouse_name}"
-        )
+        print(f"Magacin artikla: {warehouse_name}")
 
         # =================================================
         # SAČUVAJ
@@ -297,12 +244,10 @@ class ArtikliPage:
 
         self.page.get_by_role(
             "button",
-            name="Sačuvaj"
+            name="Sačuvaj",
         ).click()
 
-        expect(
-            heading
-        ).to_be_hidden(timeout=15000)
+        expect(heading).to_be_hidden(timeout=15000)
 
         return naziv
 
@@ -310,32 +255,25 @@ class ArtikliPage:
     # OTVARANJE POSTOJEĆEG ARTIKLA
     # =====================================================
 
-    def open_article(
-        self,
-        article_name: str
-    ):
+    def open_article(self, article_name: str):
         self.open()
 
         article = self.page.get_by_text(
             article_name,
-            exact=True
+            exact=True,
         ).first
 
-        expect(
-            article
-        ).to_be_visible(timeout=10000)
+        expect(article).to_be_visible(timeout=10000)
 
         article.click()
 
         heading = self.page.get_by_role(
             "heading",
             name=f"Artikal / {article_name}",
-            exact=True
+            exact=True,
         )
 
-        expect(
-            heading
-        ).to_be_visible(timeout=10000)
+        expect(heading).to_be_visible(timeout=10000)
 
     # =====================================================
     # ASSERT - ZALIHE
@@ -345,55 +283,30 @@ class ArtikliPage:
         self,
         article_name: str,
         warehouse_display: str,
-        quantity: str
+        quantity: str = "5.000,00",
     ):
-        self.open_article(
-            article_name
-        )
+        self.open_article(article_name)
 
-        stock_tab = self.page.get_by_test_id(
-            "iui-tab-supply"
-        )
+        stock_tab = self.page.get_by_test_id("iui-tab-supply")
 
-        expect(
-            stock_tab
-        ).to_be_visible(timeout=10000)
+        expect(stock_tab).to_be_visible(timeout=10000)
 
         stock_tab.click()
 
-        warehouse_row = self.page.get_by_role(
-            "row"
-        ).filter(
-            has_text=warehouse_display
-        ).first
-
-        expect(
-            warehouse_row
-        ).to_be_visible(timeout=10000)
-
-        expect(
-            warehouse_row
-        ).to_contain_text(
-            warehouse_display
+        # Red koji pripada našem magacinu
+        warehouse_row = (
+            self.page.get_by_role("row").filter(has_text=warehouse_display).first
         )
 
-        expect(
-            warehouse_row
-        ).to_contain_text(
-            "Skladište – zaliha"
-        )
+        expect(warehouse_row).to_be_visible(timeout=10000)
 
-        expect(
-            warehouse_row
-        ).to_contain_text(
-            "Kom"
-        )
+        expect(warehouse_row).to_contain_text(warehouse_display)
 
-        expect(
-            warehouse_row
-        ).to_contain_text(
-            quantity
-        )
+        expect(warehouse_row).to_contain_text("Skladište – zaliha")
+
+        expect(warehouse_row).to_contain_text("Kom")
+
+        expect(warehouse_row).to_contain_text(quantity)
 
         print(
             f"\nASSERT OK - Zalihe:"
@@ -409,72 +322,45 @@ class ArtikliPage:
     def assert_stock_history(
         self,
         warehouse_display: str,
-        quantity: str
+        quantity: str = "5.000,00",
     ):
-        history_tab = self.page.get_by_test_id(
-            "iui-tab-stockHistory"
-        )
+        history_tab = self.page.get_by_test_id("iui-tab-stockHistory")
 
-        expect(
-            history_tab
-        ).to_be_visible(timeout=10000)
+        expect(history_tab).to_be_visible(timeout=10000)
 
         history_tab.click()
 
+        # Grupisanje po našem magacinu
         warehouse_group = self.page.get_by_text(
             re.compile(
                 re.escape(warehouse_display),
-                re.IGNORECASE
+                re.IGNORECASE,
             )
         ).first
 
-        expect(
-            warehouse_group
-        ).to_be_visible(timeout=10000)
+        expect(warehouse_group).to_be_visible(timeout=10000)
 
-        document_row = self.page.get_by_role(
-            "row"
-        ).filter(
-            has_text="Početno stanje"
-        ).first
-
-        expect(
-            document_row
-        ).to_be_visible(timeout=10000)
-
-        document_number = document_row.get_by_text(
-            re.compile(
-                r"MAGPS-\d+/\d{4}"
-            )
+        # Tražimo red Početnog stanja
+        document_row = (
+            self.page.get_by_role("row").filter(has_text="Početno stanje").first
         )
 
-        expect(
-            document_number
-        ).to_be_visible(timeout=10000)
+        expect(document_row).to_be_visible(timeout=10000)
 
-        expect(
-            document_row
-        ).to_contain_text(
-            "Početno stanje"
-        )
+        # Broj dokumenta MAGPS-x/yyyy
+        document_number = document_row.get_by_text(re.compile(r"MAGPS-\d+/\d{4}"))
 
-        expect(
-            document_row
-        ).to_contain_text(
-            "Skladište – zaliha"
-        )
+        expect(document_number).to_be_visible(timeout=10000)
 
-        expect(
-            document_row
-        ).to_contain_text(
-            quantity
-        )
+        expect(document_row).to_contain_text("Početno stanje")
 
-        expect(
-            document_row
-        ).to_contain_text(
-            "0,00"
-        )
+        expect(document_row).to_contain_text("Skladište – zaliha")
+
+        # Ulaz
+        expect(document_row).to_contain_text(quantity)
+
+        # Izlaz
+        expect(document_row).to_contain_text("0,00")
 
         print(
             f"\nASSERT OK - Robna kartica:"

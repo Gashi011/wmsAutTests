@@ -13,6 +13,7 @@ from pages.documents.izdatnica_page import IzdatnicaPage
 from pages.documents.prijemnica_od_dobavljaca_page import PrijemnicaOdDobavljacaPage
 from pages.documents.dokument_o_povecanju_page import DokumentOPovecanjuPage
 from pages.documents.visak_page import VisakPage
+from pages.codebooks.cost_centers_page import CostCentersPage
 
 
 def test_create_employee_warehouse_and_article(authenticated_erp_page):
@@ -26,9 +27,13 @@ def test_create_employee_warehouse_and_article(authenticated_erp_page):
     warehouse_name = f"AUT-MAG-{unique_id}"
     article_name = f"AUT-ART-{unique_id}"
 
-    cost_holder_name = f"AUT Cost Holder {unique_id}"
+    cost_holder_name = f"AUT-CDHLD-{unique_id}"
 
-    cost_holder_code = f"AUT-CDHLD-{unique_id}"
+    cost_holder_code = unique_id
+
+    cost_center_name = f"AUT-MTT-{unique_id}"
+
+    cost_center_code = unique_id
 
     quantity_value = random.randrange(5000, 500001, 100)
 
@@ -45,6 +50,7 @@ def test_create_employee_warehouse_and_article(authenticated_erp_page):
     artikli = ArtikliPage(page)
     pocetno_stanje = PocetnoStanjePage(page)
     cost_holders = CostHoldersPage(page)
+    cost_centers = CostCentersPage(page)
     izdatnica = IzdatnicaPage(page)
     prijemnica_dobavljac = PrijemnicaOdDobavljacaPage(page)
     dokument_o_povecanju = DokumentOPovecanjuPage(page)
@@ -105,6 +111,30 @@ def test_create_employee_warehouse_and_article(authenticated_erp_page):
     print(f"\nASSERT OK - artikal postoji: {article_name}")
 
     # =====================================================
+    # 3.1. MESTO TROŠKA
+    # =====================================================
+
+    print("\n========== MESTO TROŠKA ==========")
+
+    cost_centers.create_cost_center(
+        naziv=cost_center_name,
+        sifra=cost_center_code,
+    )
+
+    expect(
+        page.get_by_text(
+            cost_center_name,
+            exact=True,
+        )
+    ).to_be_visible(timeout=10000)
+
+    print(
+        f"\nASSERT OK - mesto troška postoji:"
+        f"\nNaziv: {cost_center_name}"
+        f"\nŠifra: {cost_center_code}"
+    )
+
+    # =====================================================
     # 4. NOSILAC TROŠKOVA
     # =====================================================
 
@@ -115,7 +145,7 @@ def test_create_employee_warehouse_and_article(authenticated_erp_page):
 
     expect(
         page.get_by_text(
-            cost_holder_code,
+            cost_holder_name,
             exact=True,
         ).first
     ).to_be_visible(timeout=10000)
@@ -135,7 +165,7 @@ def test_create_employee_warehouse_and_article(authenticated_erp_page):
     izdatnica_url = izdatnica.create_draft(
         warehouse_name=warehouse_name,
         employee_name=employee_last_name,
-        cost_holder_code=cost_holder_code,
+        cost_holder_code=cost_holder_name,
     )
 
     izdatnica.attempt_without_stock(
@@ -283,7 +313,7 @@ def test_create_employee_warehouse_and_article(authenticated_erp_page):
     # 12. NOSILAC TROŠKOVA - IZDATA KOLIČINA
     # =====================================================
 
-    cost_holder_row = page.get_by_role("row").filter(has_text=cost_holder_code)
+    cost_holder_row = page.get_by_role("row").filter(has_text=cost_holder_name)
 
     expect(cost_holder_row).to_be_visible(timeout=10000)
 
@@ -303,7 +333,7 @@ def test_create_employee_warehouse_and_article(authenticated_erp_page):
 
     print(
         f"\nASSERT OK - nosilac troškova "
-        f"{cost_holder_code} ima količinu "
+        f"{cost_holder_name} ima količinu "
         f"{issue_quantity_display}"
     )
 

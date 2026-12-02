@@ -1,5 +1,3 @@
-import re
-
 from playwright.sync_api import Page, expect
 
 from pages.navigation import Navigation
@@ -38,25 +36,56 @@ class CostHoldersPage:
     ):
         self.open()
 
-        add_button = self.page.locator("div").filter(
-            has_text=re.compile(r"^Dodaj stavku$")
-        )
-
-        expect(add_button).to_be_visible(timeout=10000)
-
-        add_button.click()
-
         # =================================================
-        # NAZIV
+        # PROVERA DA LI JE FORMA VEĆ OTVORENA
         # =================================================
 
-        naziv_input = self.page.get_by_role(
+        table = self.page.get_by_role("table")
+
+        naziv_input = table.get_by_role(
             "textbox",
             name="Naziv",
             exact=True,
         )
 
+        sifra_input = table.get_by_role(
+            "textbox",
+            name="Šifra",
+            exact=True,
+        )
+
+        add_button = table.get_by_text(
+            "Dodaj stavku",
+            exact=True,
+        )
+
+        expect(naziv_input.or_(add_button).first).to_be_visible(timeout=10000)
+
+        if naziv_input.is_visible():
+
+            print("\nINFO - Forma za kreiranje " "nosioca troškova već je otvorena.")
+
+        else:
+
+            expect(add_button).to_be_visible(timeout=10000)
+
+            add_button.click()
+
+            print("\nINFO - Forma za kreiranje " "nosioca troškova otvorena.")
+
+        # =================================================
+        # PROVERA PRAZNE FORME
+        # =================================================
+
         expect(naziv_input).to_be_visible(timeout=10000)
+        expect(sifra_input).to_be_visible(timeout=10000)
+
+        expect(naziv_input).to_have_value("")
+        expect(sifra_input).to_have_value("")
+
+        # =================================================
+        # NAZIV
+        # =================================================
 
         naziv_input.fill(naziv)
 
@@ -65,14 +94,6 @@ class CostHoldersPage:
         # =================================================
         # ŠIFRA
         # =================================================
-
-        sifra_input = self.page.get_by_role(
-            "textbox",
-            name="Šifra",
-            exact=True,
-        )
-
-        expect(sifra_input).to_be_visible(timeout=10000)
 
         sifra_input.fill(sifra)
 
@@ -88,9 +109,31 @@ class CostHoldersPage:
 
         save_button.click()
 
-        self.page.wait_for_timeout(500)
+        # =================================================
+        # PROVERA KREIRANOG NOSIOCA TROŠKOVA
+        # =================================================
+
+        created_row = table.get_by_role("row").filter(
+            has=self.page.get_by_role(
+                "cell",
+                name=sifra,
+                exact=True,
+            )
+        )
+
+        expect(created_row).to_be_visible(timeout=10000)
+
+        expect(
+            created_row.get_by_role(
+                "cell",
+                name=naziv,
+                exact=True,
+            )
+        ).to_be_visible(timeout=10000)
 
         print(f"\nKreiran nosilac troškova:" f"\nNaziv: {naziv}" f"\nŠifra: {sifra}")
+
+        print(f"\nASSERT OK - nosilac troškova postoji: {sifra}")
 
         return {
             "naziv": naziv,

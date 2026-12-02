@@ -130,6 +130,52 @@ class ArticleDocumentCleanup:
         self._open_stock_history()
 
     # =====================================================
+    # REFRESH ROBNE KARTICE
+    # =====================================================
+
+    def _refresh_stock_history(
+        self,
+        article_name: str,
+        deleted_document_number: str | None = None,
+    ):
+        self.page.bring_to_front()
+        original_url = self.page.url
+
+        try:
+            # Selektor iz Codegen-a za Refresh Robne kartice.
+            refresh_button = self.page.get_by_test_id("iui-icon-button").nth(5)
+
+            expect(refresh_button).to_be_visible(timeout=5000)
+            expect(refresh_button).to_be_enabled(timeout=5000)
+            refresh_button.click(timeout=5000)
+
+            # Nije poznat konkretan indikator zavrsetka ucitavanja.
+            # Zadrzavamo kratko cekanje, uz proveru rezultata brisanja.
+            self.page.wait_for_timeout(500)
+            assert self.page.url == original_url, "Refresh je promenio stranicu."
+
+            if deleted_document_number is not None:
+                deleted_cells = self.page.get_by_role(
+                    "cell", name=deleted_document_number, exact=True
+                )
+                expect(deleted_cells).to_have_count(0, timeout=5000)
+
+            print("\nRobna kartica - Refresh izvršen.")
+
+        except Exception as exc:
+            print(
+                "\nRefresh nije potvrđen - ponovo otvaram Robnu karticu."
+                f"\nRazlog: {exc}"
+            )
+            self._prepare_stock_history(article_name)
+
+        # Dodatna provera i nakon rezervnog otvaranja.
+        if deleted_document_number is not None:
+            expect(
+                self.page.get_by_role("cell", name=deleted_document_number, exact=True)
+            ).to_have_count(0, timeout=5000)
+
+    # =====================================================
     # SVI POVEZANI DOKUMENTI
     # =====================================================
 
@@ -481,6 +527,11 @@ class ArticleDocumentCleanup:
 
         print("\n========== CLEANUP DOKUMENATA " f"ZA {article_name} ==========")
 
+        # Robnu karticu otvaramo samo jednom na početku.
+        self._prepare_stock_history(article_name)
+        confirmed_deleted = set()
+        unresolved_documents = set()
+
         while True:
             pass_number += 1
 
@@ -494,8 +545,6 @@ class ArticleDocumentCleanup:
             # PROČITAJ TRENUTNO STANJE ROBNE KARTICE
             # =================================================
 
-            self._prepare_stock_history(article_name)
-
             document_numbers = self._get_related_document_numbers()
 
             # =================================================
@@ -503,9 +552,34 @@ class ArticleDocumentCleanup:
             # =================================================
 
             if not document_numbers:
-                print(f"\nArtikal {article_name} " "više nema povezanih dokumenata.")
+                # Završna nezavisna provera, da prazna tabela tokom
+                # osvežavanja ne bi bila protumačena kao uspešan cleanup.
+                self._prepare_stock_history(article_name)
+                document_numbers = self._get_related_document_numbers()
 
-                break
+                if not document_numbers:
+                    if unresolved_documents:
+                        raise AssertionError(
+                            "Dokumenti više nisu na Robnoj kartici, ali njihovo "
+                            "brisanje nije potvrđeno: "
+                            + ", ".join(sorted(unresolved_documents))
+                        )
+                    print(f"\nArtikal {article_name} više nema povezanih dokumenata.")
+                    break
+
+            # Ako se već obrisani broj ponovo pojavi, ne brojimo ga dvaput.
+            repeated = confirmed_deleted.intersection(document_numbers)
+            if repeated:
+                self._prepare_stock_history(article_name)
+                document_numbers = self._get_related_document_numbers()
+                repeated = confirmed_deleted.intersection(document_numbers)
+                if repeated:
+                    raise AssertionError(
+                        "Na Robnoj kartici su i dalje dokumenti označeni kao obrisani: "
+                        + ", ".join(sorted(repeated))
+                    )
+                if not document_numbers:
+                    continue
 
             deleted_in_this_pass = 0
             blocked_documents = []
@@ -521,10 +595,7 @@ class ArticleDocumentCleanup:
 
                 print("========================================")
 
-                # Svaki dokument ponovo tražimo
-                # sa sveže učitane Robne kartice.
-                self._prepare_stock_history(article_name)
-
+                # Tražimo novi locator na istoj, osveženoj Robnoj kartici.
                 document_cell = self._find_document_cell(document_number)
 
                 # Dokument je možda već nestao
@@ -564,13 +635,22 @@ class ArticleDocumentCleanup:
 
                     self.page.bring_to_front()
 
-                    self.page.wait_for_timeout(500)
+                # Posle svakog pokušaja osvežavamo promet u glavnom tabu.
+                # Ako je brisanje uspelo, očekujemo nestanak svih redova
+                # sa tim brojem dokumenta (uključujući duplikate).
+                self._refresh_stock_history(
+                    article_name=article_name,
+                    deleted_document_number=document_number if deleted else None,
+                )
 
                 if deleted:
+                    confirmed_deleted.add(document_number)
+                    unresolved_documents.discard(document_number)
                     deleted_documents += 1
                     deleted_in_this_pass += 1
 
                 else:
+                    unresolved_documents.add(document_number)
                     blocked_documents.append(document_number)
 
                     print(f"\nPreskačem za sada: " f"{document_number}")
@@ -608,6 +688,12 @@ class ArticleDocumentCleanup:
             remaining_documents = self._get_related_document_numbers()
 
             if not remaining_documents:
+                if unresolved_documents:
+                    raise AssertionError(
+                        "Dokumenti više nisu na Robnoj kartici, ali njihovo "
+                        "brisanje nije potvrđeno: "
+                        + ", ".join(sorted(unresolved_documents))
+                    )
                 break
 
             raise AssertionError(

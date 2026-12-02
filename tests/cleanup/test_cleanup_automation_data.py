@@ -1,14 +1,7 @@
-from pages.cleanup.automation_cleanup import (
-    AutomationCleanup,
-)
-
-from pages.cleanup.supply_holder_cleanup import (
-    SupplyHolderCleanup,
-)
-
-from pages.cleanup.cost_holder_cleanup import (
-    CostHolderCleanup,
-)
+from pages.cleanup.automation_cleanup import AutomationCleanup
+from pages.cleanup.supply_holder_cleanup import SupplyHolderCleanup
+from pages.cleanup.cost_holder_cleanup import CostHolderCleanup
+from pages.cleanup.cost_center_cleanup import CostCenterCleanup
 
 
 def test_cleanup_automation_data(authenticated_erp_page):
@@ -19,6 +12,8 @@ def test_cleanup_automation_data(authenticated_erp_page):
     supply_holder_cleanup = SupplyHolderCleanup(page)
 
     cost_holder_cleanup = CostHolderCleanup(page)
+
+    cost_center_cleanup = CostCenterCleanup(page)
 
     # =====================================================
     # ARTIKLI
@@ -61,6 +56,14 @@ def test_cleanup_automation_data(authenticated_erp_page):
     deleted_cost_holders = cost_holder_cleanup.delete_all_test_cost_holders()
 
     # =====================================================
+    # MESTA TROŠKA AUT-MTT
+    # =====================================================
+
+    print("\n========== CLEANUP MESTA TROŠKA ==========")
+
+    deleted_cost_centers = cost_center_cleanup.delete_all_test_cost_centers()
+
+    # =====================================================
     # FINALNA PROVERA
     # =====================================================
 
@@ -75,6 +78,8 @@ def test_cleanup_automation_data(authenticated_erp_page):
     cost_holder_cleanup.assert_no_test_cost_holders()
 
     supply_holder_cleanup.assert_no_test_supply_holders()
+
+    cost_center_cleanup.assert_no_test_cost_centers()
 
     # =====================================================
     # REZULTAT
@@ -91,3 +96,5 @@ def test_cleanup_automation_data(authenticated_erp_page):
     print(f"Nosioci zaliha obrisani: " f"{deleted_supply_holders}")
 
     print(f"Nosioci troškova obrisani: " f"{deleted_cost_holders}")
+
+    print(f"Obrisano mesta troška: {deleted_cost_centers}")
